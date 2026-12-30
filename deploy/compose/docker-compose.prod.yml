@@ -78,11 +78,13 @@ services:
       REDIS_URL: redis://redis:6379/0
       SECRET_KEY: ${SECRET_KEY:?generate one — see README}
       FRONTEND_URL: https://${DOMAIN:?set your domain in .env}
-      # Object storage. Defaults to S3-shaped settings because that is the
-      # widest-portable option (real S3, R2, Spaces, MinIO); switch
-      # STORAGE_PROVIDER to gcs and drop STORAGE_ENDPOINT_URL for Cloud Storage.
+      # Where rendered PDF reports are cached. Leave STORAGE_BUCKET empty to
+      # keep them in the reports_data volume below: they are a cache the API
+      # rebuilds on demand (backend/app/services/report_cache.py), so a single
+      # VM loses nothing by holding them locally. Set a bucket for S3-shaped
+      # storage (real S3, R2, Spaces, MinIO), or STORAGE_PROVIDER=gcs.
       STORAGE_PROVIDER: ${STORAGE_PROVIDER:-s3}
-      STORAGE_BUCKET: ${STORAGE_BUCKET:?set a bucket in .env — LocalStorage on a single VM is a single point of failure and the one thing this file should not default to silently}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-}
       STORAGE_ENDPOINT_URL: ${STORAGE_ENDPOINT_URL:-}
       STORAGE_REGION: ${STORAGE_REGION:-}
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
@@ -96,6 +98,10 @@ services:
       GITHUB_APP_CLIENT_ID: ${GITHUB_APP_CLIENT_ID:-}
       GITHUB_APP_PRIVATE_KEY_B64: ${GITHUB_APP_PRIVATE_KEY_B64:-}
       GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-}
+    volumes:
+      # Only used when STORAGE_BUCKET is empty. STORAGE_DIR in the image is
+      # /data/reports, and /data is already owned by the app user there.
+      - reports_data:/data
     depends_on:
       postgres:
         condition: service_healthy
@@ -255,6 +261,7 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  reports_data:
   caddy_data:
   caddy_config:
   frontend_dist:

@@ -9,6 +9,15 @@ this file existed; the entries below cover the recent, meaningful ones —
 earlier history is in `git log` and the repository's own tags, not
 reconstructed here.
 
+## [Unreleased]
+
+### Changed
+- **Production moves from AWS to Oracle Cloud's Always Free tier.** The AWS free
+  plan ended. `deploy/oracle/` creates the server and installs the app on first
+  boot; `deploy.yml` no longer needs AWS credentials or a security group.
+- **An object storage bucket is now optional.** With `STORAGE_BUCKET` empty,
+  report PDFs are cached in a volume on the server.
+
 ## [0.81.2] — 2026-09-24
 
 ### Fixed
