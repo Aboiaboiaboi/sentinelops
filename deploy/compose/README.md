@@ -17,10 +17,11 @@ requires HTTPS in production (`backend/app/config.py`), so there genuinely is
 no working IP-only mode. Point an A record at the VM's public IP before you
 run anything.
 
-**An object storage bucket.** `S3Storage` (`backend/app/utils/storage.py`)
+**Optionally, an object storage bucket.** Without one, rendered PDF reports are
+cached in a volume on the VM, which is fine for a single server. `S3Storage` (`backend/app/utils/storage.py`)
 works against real AWS S3 or anything that speaks the same API — Cloudflare R2,
 DigitalOcean Spaces, a MinIO instance of your own — and `GcsStorage` still
-works if you'd rather use Google's. Either way, create the bucket yourself
+works if you'd rather use Google's. If you want one, create it yourself
 first; this deployment does not create one for you the way the Terraform does.
 
 ## Running it
@@ -34,8 +35,7 @@ cd deploy/compose
 
 The script installs Docker if it is missing, generates `.env` from
 `.env.example` with a fresh `SECRET_KEY` and database password, then stops and
-tells you which two values it would not guess (`DOMAIN`, `STORAGE_BUCKET`).
-Fill those into `.env`, re-run, and it builds every image, brings up the full
+tells you the one value it would not guess (`DOMAIN`). Fill that into `.env`, re-run, and it builds every image, brings up the full
 stack, and populates the Trivy/Semgrep caches the sandboxed scanners need.
 
 Every other value in `.env.example` has a working default or is genuinely
@@ -51,7 +51,7 @@ differences that make it safe to expose:
 | Postgres, Redis | Published to the host | Reachable only inside the compose network |
 | Frontend | Vite dev server, port 5173 | Built once, served by Caddy on 80/443 |
 | Backend | `ENVIRONMENT=development`, no domain | `ENVIRONMENT=production`, real `SECRET_KEY`, HTTPS-only cookie |
-| Storage | N/A (LocalStorage, not deployment-safe) | `S3Storage` or `GcsStorage`, required |
+| Storage | N/A (LocalStorage, not deployment-safe) | A volume on the VM by default; `S3Storage` or `GcsStorage` if a bucket is set |
 | Origin | Vite proxies `/api` | Caddy proxies `/api` — same single-origin design, same reason |
 
 The sandbox works exactly as it does in development: `SANDBOX_ENABLED=true`,

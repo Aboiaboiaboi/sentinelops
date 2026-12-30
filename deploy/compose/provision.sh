@@ -4,9 +4,9 @@
 # AWS EC2 trial, an Azure VM trial, a Hetzner box or a laptop, and the result
 # is the same, because none of it names a cloud.
 #
-# What it does NOT do: point a domain at this machine, or fill in a storage
-# bucket. Those are yours to decide before this script's last step, which is
-# why it stops and tells you to edit .env rather than guessing.
+# What it does NOT do: point a domain at this machine. That is yours to decide
+# before this script's last step, which is why it stops and tells you to edit
+# .env rather than guessing.
 #
 # Usage, from a checkout of this repository on the VM:
 #   cd deploy/compose && ./provision.sh
@@ -108,21 +108,10 @@ for var in SECRET_KEY POSTGRES_PASSWORD GRAFANA_ADMIN_PASSWORD GRAFANA_VIEWER_PA
     fi
 done
 
-MISSING=""
-for var in DOMAIN STORAGE_BUCKET; do
-    value="$(grep "^${var}=" .env | cut -d= -f2-)"
-    if [ -z "$value" ]; then
-        MISSING="${MISSING} ${var}"
-    fi
-done
-
-if [ -n "$MISSING" ]; then
+if [ -z "$(grep '^DOMAIN=' .env | cut -d= -f2-)" ]; then
     echo ""
     echo "==> Edit deploy/compose/.env before continuing."
-    echo "The following have no default and this script will not guess them:"
-    for var in $MISSING; do
-        echo "  - ${var}"
-    done
+    echo "DOMAIN has no default and this script will not guess it."
     echo ""
     echo "DOMAIN needs a DNS A record pointing at this machine's public IP"
     echo "already in place — Caddy requests a certificate for it on first"
