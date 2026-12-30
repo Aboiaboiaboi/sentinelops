@@ -28,7 +28,8 @@ lookup() {
 }
 
 mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
-[ -f "$KEY" ] || ssh-keygen -q -t ed25519 -N "" -C "$NAME-deploy" -f "$KEY"
+# RSA, not Ed25519: Cloud Shell runs in FIPS mode, which refuses Ed25519 keys.
+[ -f "$KEY" ] || ssh-keygen -q -t rsa -b 4096 -N "" -C "$NAME-deploy" -f "$KEY"
 
 echo "==> Network"
 VCN="$(lookup network vcn list -c "$C" --display-name "$NAME" --lifecycle-state AVAILABLE --query 'data[0].id')"
