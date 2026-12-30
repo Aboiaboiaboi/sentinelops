@@ -15,7 +15,7 @@ RAW="https://raw.githubusercontent.com/Aboiaboiaboi/sentinelops/main/deploy/orac
 SHAPE="VM.Standard.A1.Flex"
 KEY="$HOME/.ssh/sentinelops-deploy"
 # How long to keep asking when Oracle has no free machine available.
-TRIES="${TRIES:-15}"
+TRIES="${TRIES:-600}"
 C="${COMPARTMENT_ID:-${OCI_TENANCY:?run this in Oracle Cloud Shell, or set OCI_TENANCY}}"
 
 # `oci ... list` prints nothing at all for an empty result, and --raw-output
@@ -83,8 +83,10 @@ if [ -z "$ID" ]; then
 
     for try in $(seq 1 "$TRIES"); do
         for AD in $ADS; do
+            # --no-retry because the CLI otherwise spends minutes re-asking on its
+            # own before reporting that there is no capacity.
             # 2 OCPU / 4 GB, not the full free 12 GB, on purpose: see README.md.
-            if ID="$(oci compute instance launch -c "$C" --availability-domain "$AD" \
+            if ID="$(oci --no-retry compute instance launch -c "$C" --availability-domain "$AD" \
                 --display-name "$NAME" --shape "$SHAPE" \
                 --shape-config '{"ocpus":2,"memoryInGBs":4}' \
                 --image-id "$IMAGE" --boot-volume-size-in-gbs 50 \
@@ -95,7 +97,7 @@ if [ -z "$ID" ]; then
                 break 2
             fi
             ID=""
-            if ! grep -qiE 'out of (host )?capacity|TooManyRequests' "$ERR"; then
+            if ! grep -qiE 'out of (host )?capacity|TooManyRequests|ServiceUnavailable|InternalError|timed out|connection' "$ERR"; then
                 cat "$ERR" >&2
                 exit 1
             fi

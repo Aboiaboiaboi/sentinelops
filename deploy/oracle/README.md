@@ -21,7 +21,8 @@ bash create-server.sh
 
 It prints the site's address when the VM exists. The VM then installs
 everything on its own. If Oracle has no free machine available the script says
-so; run it again later, it picks up where it stopped.
+so and keeps asking, about once a minute. If the session closes, run it again:
+it picks up where it stopped.
 
 For deploy-on-push, set two values in the repository's Actions settings:
 
